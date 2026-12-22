@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-<PropertyGroup><TargetFramework>net48</TargetFramework><AssemblyName>BusinessRuleConflictFinder</AssemblyName><LangVersion>latest</LangVersion></PropertyGroup>
+<PropertyGroup><GenerateAssemblyVersionAttribute>false</GenerateAssemblyVersionAttribute><GenerateAssemblyFileVersionAttribute>false</GenerateAssemblyFileVersionAttribute><Version>0.2.0</Version><TargetFramework>net48</TargetFramework><AssemblyName>BusinessRuleConflictFinder</AssemblyName><LangVersion>latest</LangVersion></PropertyGroup>
 <ItemGroup>
 <Reference Include="System.Windows.Forms"/><Reference Include="System.Drawing"/><Reference Include="System.ComponentModel.Composition"/>
 <PackageReference Include="XrmToolBoxPackage" Version="1.2026.9.78"/>

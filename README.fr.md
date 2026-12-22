@@ -1,5 +1,7 @@
 # Business Rule Conflict Finder • version de test
 
+Version 0.2.0 • 16 tests synthétiques. Le filtre par table complète la recherche. Les conditions exclusives simples (booléens opposés et bornes numériques disjointes) sont isolées si la valeur reste stable. Les autres alertes restent à vérifier.
+
 ## Installation locale sous Windows
 1. Extraire cette archive dans un dossier de travail. Utiliser une installation de test de XrmToolBox 1.2026.9.78, .NET Framework 4.8. Fermer XrmToolBox.
 2. Copier uniquement BusinessRuleConflictFinder.dll depuis Plugin\bin\Release\net48 après compilation dans le dossier Plugins du stockage actif de XrmToolBox (habituellement %APPDATA%\MscrmTools\XrmToolBox\Plugins). Conserver une sauvegarde si le fichier existe déjà. Ne pas importer le ZIP dans Power Apps.
