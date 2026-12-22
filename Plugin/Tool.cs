@@ -10,8 +10,14 @@ using Microsoft.Xrm.Sdk.Query;
 using XrmToolBox.Extensibility;
 using XrmToolBox.Extensibility.Interfaces;
 
-[assembly: AssemblyVersion("0.2.0.0")]
-[assembly: AssemblyFileVersion("0.2.0.0")]
+[assembly: AssemblyCompany("Hakim MOUCHQUELITA")]
+[assembly: AssemblyTitle("Business Rule Conflict Finder")]
+[assembly: AssemblyProduct("Business Rule Conflict Finder")]
+[assembly: AssemblyDescription("Review potential conflicts between Dataverse business rules")]
+[assembly: AssemblyCopyright("Copyright 2026 Hakim MOUCHQUELITA")]
+[assembly: AssemblyInformationalVersion("0.2.1")]
+[assembly: AssemblyVersion("0.2.1.0")]
+[assembly: AssemblyFileVersion("0.2.1.0")]
 namespace Brcf {
 [Export(typeof(IXrmToolBoxPlugin))]
 [ExportMetadata("Name","Business Rule Conflict Finder")]

@@ -11,11 +11,11 @@ On Windows with the .NET 8 SDK and .NET Framework 4.8 targeting pack, run:
     dotnet build BRCF.sln -c Release
     dotnet run --project Tests -c Release
 
-Close XrmToolBox. Copy only Plugin/bin/Release/net48/BusinessRuleConflictFinder.dll into the Plugins folder of your test installation (target 1.2026.9.78). Restart and open Business Rule Conflict Finder. Choose **Démo** for two possible conflicts and one possible duplicate. Use **Analyser Dataverse** in a sandbox with permission to read processes. Refresh after changing connections. CSV exports the filtered view and may include sensitive rule values.
+Close XrmToolBox. Copy only Plugin/bin/Release/net48/BusinessRuleConflictFinder.dll into the Plugins folder of your test installation (target 1.2025.10.74). Restart and open Business Rule Conflict Finder. Choose **Démo** for two possible conflicts and one possible duplicate. Use **Analyser Dataverse** in a sandbox with permission to read processes. Refresh after changing connections. CSV exports the filtered view and may include sensitive rule values.
 
 ## How to interpret results
 
-The scanner compares literal actions from distinct rules on the same table, field and operation. It recognizes selected JavaScript calls and XML attributes. Version 0.2.0 separates simple opposite flags and disjoint integer bounds assuming stable values. It does not evaluate arbitrary expressions, form scope or branch overlap. Partial extraction can miss actions. Check each alert in Power Apps. An empty report cannot establish that the rules are consistent.
+The scanner compares literal actions from distinct rules on the same table, field and operation. It recognizes selected JavaScript calls and XML attributes. Version 0.2.1 separates simple opposite flags and disjoint integer bounds assuming stable values. It does not evaluate arbitrary expressions, form scope or branch overlap. Partial extraction can miss actions. Check each alert in Power Apps. An empty report cannot establish that the rules are consistent.
 
 ## Validation status
 
