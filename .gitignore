@@ -1,0 +1,7 @@
+bin/
+obj/
+.vs/
+*.user
+*.dll
+*.nupkg
+SHA256.txt
