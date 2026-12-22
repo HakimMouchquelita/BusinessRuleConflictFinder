@@ -15,9 +15,9 @@ using XrmToolBox.Extensibility.Interfaces;
 [assembly: AssemblyProduct("Business Rule Conflict Finder")]
 [assembly: AssemblyDescription("Review potential conflicts between Dataverse business rules")]
 [assembly: AssemblyCopyright("Copyright 2026 Hakim MOUCHQUELITA")]
-[assembly: AssemblyInformationalVersion("0.3.0")]
-[assembly: AssemblyVersion("0.3.0.0")]
-[assembly: AssemblyFileVersion("0.3.0.0")]
+[assembly: AssemblyInformationalVersion("1.0.0")]
+[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyFileVersion("1.0.0.0")]
 namespace Brcf {
 [Export(typeof(IXrmToolBoxPlugin))]
 [ExportMetadata("Name","Business Rule Conflict Finder")]
@@ -35,29 +35,51 @@ public class Panel:PluginControlBase {
  readonly TextBox search=new TextBox{Width=160};
  readonly ComboBox type=new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList,Width=165};
  readonly Label status=new Label{Dock=DockStyle.Bottom,Height=30,Text="Read only • Select Scan Dataverse or Demo"};
- readonly TextBox details=new TextBox{Dock=DockStyle.Bottom,Height=100,Multiline=true,ReadOnly=true,ScrollBars=ScrollBars.Vertical};
+ readonly TextBox details=new TextBox{Dock=DockStyle.Bottom,Height=138,Multiline=true,ReadOnly=true,ScrollBars=ScrollBars.Vertical};
  readonly FlowLayoutPanel bar=new FlowLayoutPanel{Dock=DockStyle.Top,AutoSize=true,Padding=new Padding(5)};
  List<Row> data=new List<Row>();
  readonly ComboBox tables=new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList,Width=155};
  readonly FlowLayoutPanel summary=new FlowLayoutPanel{Dock=DockStyle.Top,AutoSize=true,BackColor=System.Drawing.Color.FromArgb(18,41,71),Padding=new Padding(6)};
  readonly Button baseline=new Button{Text="Set baseline",AutoSize=true,Enabled=false};
  readonly CheckBox changes=new CheckBox{Text="Changes only",AutoSize=true,Enabled=false};
- readonly Button openA=new Button{Text="Open A",Enabled=false},openB=new Button{Text="Open B",Enabled=false};
+ readonly Button openA=new Button{Text="Link A",Enabled=false},openB=new Button{Text="Link B",Enabled=false};
  List<Row> saved;
  IOrganizationService previous;
  string origin;
  List<Row> display=new List<Row>();
  Row Selected=>grid.CurrentRow?.DataBoundItem as Row;
- string RuleUrl(string name){
-  if(origin==null||name==null)return null;
-  var start=name.LastIndexOf('[');
-  if(start<0||!Guid.TryParse(name.Substring(start+1).TrimEnd(']'),out var id))return null;
-  return origin+"/tools/systemcustomization/businessrules/businessRulesDesigner.aspx?id="+id.ToString("N");
+ void RefreshLinks(){
+  openA.Enabled=Navigation.Id(Selected?.RuleA)!=null;
+  openB.Enabled=Navigation.Id(Selected?.RuleB)!=null;
  }
  void Open(string name){
-  var url=RuleUrl(name);if(url==null)return;
-  try{System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url){UseShellExecute=true});}
-  catch(Exception e){MessageBox.Show(e.Message);}
+  var id=Navigation.Id(name);if(id==null)return;
+  if(origin==null){
+   using(var dialog=new Form{Text="Dataverse environment",Width=520,Height=175,StartPosition=FormStartPosition.CenterParent}){
+    var box=new TextBox{Left=12,Top=55,Width=470};
+    var ok=new Button{Text="Next",Left=400,Top=90,DialogResult=DialogResult.OK};
+    dialog.Controls.AddRange(new Control[]{new Label{Left=12,Top=10,Width=475,Height=42,Text="Automatic URL lookup failed. Paste the scanned environment URL only (https://yourorg.crm17.dynamics.com). No credentials."},box,ok});
+    dialog.AcceptButton=ok;
+    if(dialog.ShowDialog(this)!=DialogResult.OK)return;
+    origin=Navigation.Cloud(box.Text.Trim());
+    if(origin==null){MessageBox.Show("Expected an HTTPS environment URL ending in .dynamics.com without a path.");return;}
+   }
+  }
+  var url=Navigation.Designer(origin,name);
+  using(var popup=new Form{Text="Business rule link",StartPosition=FormStartPosition.CenterParent,FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false,MinimizeBox=false,ClientSize=new System.Drawing.Size(620,248),AutoScaleMode=AutoScaleMode.Font}){
+   var link=new TextBox{ReadOnly=true,Multiline=true,WordWrap=true,ScrollBars=ScrollBars.Vertical,Text=url,Left=18,Top=80,Width=584,Height=70,TabIndex=0};
+   var copy=new Button{Text="Copy link",Left=370,Top=195,Width=120,Height=34,TabIndex=1};
+   var close=new Button{Text="Close",Left=500,Top=195,Width=102,Height=34,DialogResult=DialogResult.Cancel,TabIndex=2};
+   var hint=new Label{Text="Paste the link into the browser profile for this environment.",Left=18,Top=160,Width=585,Height=30};
+   popup.Controls.AddRange(new Control[]{new Label{Text=name,AutoEllipsis=true,UseMnemonic=false,Left=18,Top=15,Width=584,Height=35},new Label{Text=origin,Left=18,Top=51,Width=584,Height=25,ForeColor=System.Drawing.Color.Teal},link,hint,copy,close});
+   popup.AcceptButton=copy;popup.CancelButton=close;
+   popup.Shown+=(sender,args)=>{link.Focus();link.SelectAll();};
+   copy.Click+=(sender,args)=>{
+    try{Clipboard.SetText(url);hint.Text="Copied. Paste into the correct browser profile with Ctrl+V.";}
+    catch(System.Runtime.InteropServices.ExternalException){hint.Text="Clipboard busy. Press Ctrl+C to copy the selected link.";link.Focus();link.SelectAll();}
+   };
+   popup.ShowDialog(this);
+  }
  }
  static string Origin(IOrganizationService svc){
   try{
@@ -108,11 +130,11 @@ public class Panel:PluginControlBase {
   baseline.Click+=(s,e)=>{saved=data.ToList();changes.Enabled=true;changes.Checked=false;baseline.Text="Reset baseline";Filter();};
   changes.CheckedChanged+=(s,e)=>Filter();
   openA.Click+=(s,e)=>Open(Selected?.RuleA);openB.Click+=(s,e)=>Open(Selected?.RuleB);
-  grid.SelectionChanged+=(s,e)=>{openA.Enabled=RuleUrl(Selected?.RuleA)!=null;openB.Enabled=RuleUrl(Selected?.RuleB)!=null;};
+  grid.CurrentCellChanged+=(s,e)=>RefreshLinks();grid.DataBindingComplete+=(s,e)=>RefreshLinks();
   Dashboard();
   demo.Click+=(s,e)=>{previous=null;origin=null;saved=null;ShowRows(Engine.Scan(Engine.Demo()),"DEMO • 3 rules");};
   search.TextChanged+=(s,e)=>Filter();type.SelectedIndexChanged+=(s,e)=>Filter();
-  grid.SelectionChanged+=(s,e)=>details.Text=grid.CurrentRow?.DataBoundItem is Row r?string.Join(Environment.NewLine,r.RuleA,r.RuleB,r.Detail,string.IsNullOrEmpty(r.Scenario)?"":"Suggested input: "+r.Scenario,r.Guidance):"";
+  grid.CurrentCellChanged+=(s,e)=>details.Text=grid.CurrentRow?.DataBoundItem is Row r?string.Join(Environment.NewLine,r.RuleA,r.RuleB,r.Detail,string.IsNullOrEmpty(r.Scenario)?"":"Suggested input: "+r.Scenario,string.IsNullOrEmpty(r.Guidance)?"":"Recommendation: "+r.Guidance):"";
   export.Click+=(s,e)=>Save();
  }
  static List<Rule> Fetch(IOrganizationService svc){
@@ -130,9 +152,9 @@ public class Panel:PluginControlBase {
   }
  }
  void LoadRules(){
-  var svc=Service;if(!ReferenceEquals(previous,svc))saved=null;previous=svc;origin=null;bar.Enabled=false;ShowRows(new List<Row>(),"Scanning");
+  var svc=Service;if(!ReferenceEquals(previous,svc))saved=null;previous=svc;origin=Navigation.Connected(this);bar.Enabled=false;ShowRows(new List<Row>(),"Scanning");
   int count=0;
-  WorkAsync(new WorkAsyncInfo{Message="Reading active business rules…",Work=(w,e)=>{var list=Fetch(svc);origin=Origin(svc);count=list.Count;e.Result=Engine.Scan(list);},
+  WorkAsync(new WorkAsyncInfo{Message="Reading active business rules…",Work=(w,e)=>{var list=Fetch(svc);origin=origin??Origin(svc);count=list.Count;e.Result=Engine.Scan(list);},
   PostWorkCallBack=e=>{bar.Enabled=true;if(e.Error!=null){status.Text="Scan failed";MessageBox.Show(e.Error.Message);return;}
   ShowRows((List<Row>)e.Result,count+" active rules • "+DateTime.Now.ToString("g"));}});
  }
@@ -144,10 +166,11 @@ public class Panel:PluginControlBase {
  tables.SelectedIndex=0;search.Clear();type.SelectedIndex=0;Filter();}
  void Filter(){
   var view=changes.Checked&&saved!=null?Report.Compare(saved,data):data;var visible=view.Where(r=>(tables.SelectedIndex<=0||tables.Text==r.Table)&&(type.SelectedIndex==0||r.Diagnostic==type.Text)&&string.Join(" ",r.Table,r.Field,r.RuleA,r.RuleB,r.Action,r.Detail).IndexOf(search.Text,StringComparison.OrdinalIgnoreCase)>=0).ToList();
-  display=visible;details.Clear();grid.DataSource=visible;
+  display=visible;details.Clear();grid.DataSource=visible;RefreshLinks();
  if(grid.Columns.Contains("Change")){
  grid.Columns["Change"].Visible=changes.Checked;
  grid.Columns["Diagnostic"].DisplayIndex=1;
+ grid.Columns["Guidance"].HeaderText="Recommendation";grid.Columns["Guidance"].DisplayIndex=3;
  grid.Columns["Scenario"].HeaderText="Test input";
  grid.Columns["RuleA"].HeaderText="Rule A";grid.Columns["RuleB"].HeaderText="Rule B";
  foreach(DataGridViewColumn col in grid.Columns){col.AutoSizeMode=DataGridViewAutoSizeColumnMode.None;col.Width=col.Name=="Detail"||col.Name=="Guidance"?350:col.Name.StartsWith("Rule")?236:col.Name=="Priority"?85:152;}
@@ -159,12 +182,12 @@ public class Panel:PluginControlBase {
   return "\""+s.Replace("\"","\"\"")+"\"";
  }
  async void Save(){
-  var results=display.ToList();if(results.Count==0){MessageBox.Show("No matching rows.");return;}
+  var scanLabel=source;var results=display.ToList();if(results.Count==0){MessageBox.Show("No matching rows.");return;}
   using(var dlg=new SaveFileDialog{Filter="Excel workbook|*.xlsx|CSV|*.csv",FileName="BusinessRules"}){
    if(dlg.ShowDialog()!=DialogResult.OK)return;
    if(dlg.FilterIndex==1){
     var path=dlg.FileName;bar.Enabled=false;
-    try{await System.Threading.Tasks.Task.Run(()=>{using(var stream=System.IO.File.Create(path))Report.Excel(stream,results);});}
+    try{await System.Threading.Tasks.Task.Run(()=>{using(var stream=System.IO.File.Create(path))Report.Excel(stream,results,scanLabel);});}
     catch(Exception ex){MessageBox.Show(ex.Message);}finally{bar.Enabled=true;}return;
    }
    try{using(var file=new System.IO.StreamWriter(dlg.FileName,false,new System.Text.UTF8Encoding(true))){

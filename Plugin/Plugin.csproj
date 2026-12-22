@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
-<PropertyGroup><GenerateAssemblyInfo>false</GenerateAssemblyInfo><Version>0.3.0</Version><TargetFramework>net48</TargetFramework><AssemblyName>BusinessRuleConflictFinder</AssemblyName><LangVersion>latest</LangVersion></PropertyGroup>
+<PropertyGroup><GenerateAssemblyInfo>false</GenerateAssemblyInfo><Version>1.0.0</Version><TargetFramework>net48</TargetFramework><AssemblyName>BusinessRuleConflictFinder</AssemblyName><LangVersion>latest</LangVersion></PropertyGroup>
 <ItemGroup>
 <Reference Include="System.IO.Compression"/><Reference Include="System.Windows.Forms"/><Reference Include="System.Drawing"/><Reference Include="System.ComponentModel.Composition"/>
 <PackageReference Include="XrmToolBoxPackage" Version="1.2025.10.74"/>
 </ItemGroup>
-</Project>
+<ItemGroup><EmbeddedResource Include="../assets/report.xlsx" LogicalName="Brcf.report.xlsx" /></ItemGroup></Project>

@@ -5,3 +5,9 @@ obj/
 *.dll
 *.nupkg
 SHA256.txt
+
+*.zip
+local-fixture.json
+*.csv
+*.xlsx
+!assets/report.xlsx

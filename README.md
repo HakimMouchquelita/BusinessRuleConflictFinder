@@ -1,20 +1,50 @@
-# Business Rule Conflict Finder 0.3.0
-![Plugin icon](assets/logo.png)
+# Business Rule Conflict Finder
 
-Read-only XrmToolBox plugin for Dataverse. Review opposing actions, investigate possible overlaps and compare findings after a change. English interface. [Guide français](README.fr.md)
+![Business Rule Conflict Finder icon](assets/logo.png)
 
-## Local installation
-Close XrmToolBox. Back up the previous DLL outside Plugins. From the release archive copy only BusinessRuleConflictFinder.dll into %APPDATA%\MscrmTools\XrmToolBox\Plugins. Restart and search Tools for Business Rule Conflict Finder. Restore the backup with the application closed to roll back.
+**XrmToolBox · Microsoft Dataverse · Version 1.0.0**  
+Developed by Hakim MOUCHQUELITA. [Guide français](README.fr.md) · [Validation notes](VALIDATION.md)
 
-## Acceptance checks on Windows
-1. Open Demo without a connection. Confirm three sample rules are loaded. Demo resets the comparison.
-2. Connect to a sandbox with permission to read processes. Select Scan Dataverse. Filter for cra26_name if using the BRCF test fixture. Verify that BRCF 01 - Afficher Name and BRCF 02 - Masquer Name appear together for opposite visibility actions. Check Open A/B when available against the intended environment.
-3. Select Set baseline. Scan again without editing. Changes only should be empty for identical results. In an isolated test solution, change one test action to match the other, activate, scan and check that the previous conflict disappears from current findings. Restore the fixture. The baseline is session-only. Compare within the same environment.
-4. Export filtered results to XLSX and CSV. Compare visible rows and check accented text. Treat reports as internal data.
-5. Check a denied connection and a table with no matching rules. Record host version, errors and screenshots before submission.
+Business Rule Conflict Finder helps makers and administrators investigate active business rules that act on the same column. It reads process definitions and compares actions without changing your environment.
 
-## Interpretation
-Analysis depends on available rule definitions and supported expressions. Test input suggests a value for supported numeric comparisons. Check actual field constraints, branches, form scope and execution in the app. Unknown conditions need manual review. A missing finding does not prove a fix. No automatic changes are applied.
+## Example
 
-## Build
-Windows, .NET SDK, .NET Framework 4.8 targeting pack and NuGet CLI on PATH. Run .\Pack.ps1 from PowerShell to build BRCF.sln, execute tests and pack. The NuGet package is a submission candidate pending host testing and review.
+Two rules run when the Name column contains data. One shows Name and the other hides it. The tool flags the pair, identifies a shared test input and suggests how to verify the behavior. Enter a nonempty name in a sandbox and check visibility on form load and after editing. Confirm the intended outcome with the process owner before changing a rule.
+
+## Installation
+
+The release candidate is pending publication. To test a local build, close XrmToolBox, back up any previous plugin DLL outside the Plugins directory, and place only BusinessRuleConflictFinder.dll in `%APPDATA%\MscrmTools\XrmToolBox\Plugins`. Restart XrmToolBox and search the Tools tab for Business Rule Conflict Finder. To roll back, close the host and restore the previous DLL.
+
+## Review a solution
+
+1. Try **Demo** offline to explore sample findings. Demo resets the session baseline.
+2. Connect to a Dataverse sandbox with read access to process definitions. Choose **Scan Dataverse**.
+3. Filter by table, field or finding. Select a row to inspect the two actions, condition evidence, suggested input and recommendation.
+4. Use **Link A** or **Link B** and **Copy link**. Paste into the browser profile signed into the displayed environment. If automatic lookup fails, supply the root environment URL. Never enter credentials in this dialog.
+5. Choose **Set baseline** before a controlled change. Rescan the same environment and select **Changes only**. A missing row can reflect access or parsing changes. Verify it manually.
+6. Export visible rows to CSV or Excel. The Dashboard summarizes the exported selection. Detailed Analysis lists evidence. Recommendations contains rows with guidance.
+
+## Interpret the results
+
+| Finding | How to use it |
+| --- | --- |
+| Potential conflict | Compare opposing visibility, locking, requirement or value actions. High indicates a shared candidate input. Review indicates uncertainty. |
+| Possible duplicate | Verify conditions and scope before consolidating matching actions. |
+| Disjoint predicates | Supported conditions appear mutually exclusive for a stable input. Check scripts and event ordering. |
+| Coverage gap | Review the rule manually. Its actions may be unsupported, incomplete or beyond a comparison limit. |
+
+The scanner interprets selected JavaScript and XAML patterns, including simple numeric comparisons and Dataverse Null and NotNull checks. Nested conditions, custom scripts, form scope and execution order can affect results. A clean report does not establish that the environment is conflict-free.
+
+## Data handling
+
+The plugin reads active business rule definitions using the current XrmToolBox connection. Reports can include rule names, identifiers, fields and business logic. Keep them internal. Link copying writes the selected URL to the Windows clipboard. Reconnect and rescan before reviewing a different project.
+
+## Build and test
+
+On Windows install the .NET 8 SDK, .NET Framework 4.8 targeting pack and NuGet CLI. Run `./Pack.ps1` from PowerShell in the repository root. The script builds the solution, runs the test executable and packs the plugin. The optional XlsxWriter generator in assets/template.py rebuilds the embedded workbook. It is not required at runtime.
+
+For a reproducible offline test run use `dotnet run --project Tests -c Release`. Three extra checks run only with a matching private local-fixture.json in the working directory. Do not commit environment exports.
+
+## Support
+
+[Report an issue](https://github.com/HakimMouchquelita/BusinessRuleConflictFinder/issues) with host and plugin versions, reproduction steps and expected behavior. Remove tenant URLs, identifiers, rule definitions and customer data before posting.
