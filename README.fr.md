@@ -20,3 +20,7 @@ Sous Windows avec le SDK .NET, le pack de ciblage .NET Framework 4.8 et la CLI N
 Link A et Link B utilisent en priorité l’adresse web de la connexion XrmToolBox puis le service Dataverse. La saisie manuelle reste disponible en cas d’échec.
 Le moteur traite des expressions simples de présence, des égalités strictes, certaines conjonctions et des branches XAML IsNot Nothing. <non-null> désigne une valeur renseignée adaptée au type du champ. Les expressions composées, imbriquées ou générées peuvent rester inconnues. Vérifie les deux règles et leur portée avant toute correction. Une priorité High indique une piste à reproduire.
 Link A et Link B affichent une URL sélectionnée. Utilise Copy link puis colle le lien dans le bon profil Chrome. Aucun navigateur ne se lance.
+
+## Licence
+
+[MIT](LICENSE.txt) © 2026 Hakim MOUCHQUELITA.

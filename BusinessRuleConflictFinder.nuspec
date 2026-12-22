@@ -4,16 +4,22 @@
 <version>1.0.0</version>
 <title>Business Rule Conflict Finder</title>
 <authors>Hakim MOUCHQUELITA</authors>
+<copyright>Copyright © 2026 Hakim MOUCHQUELITA</copyright>
+<license type="expression">MIT</license>
+<repository type="git" url="https://github.com/HakimMouchquelita/BusinessRuleConflictFinder.git" />
+<readme>README.md</readme>
 <projectUrl>https://github.com/HakimMouchquelita/BusinessRuleConflictFinder</projectUrl>
 <iconUrl>https://raw.githubusercontent.com/HakimMouchquelita/BusinessRuleConflictFinder/main/assets/logo.png</iconUrl>
 <icon>logo.png</icon>
-<description>Read-only XrmToolBox preview for finding potential conflicts and duplicate actions in active Dataverse business rules. Limited static analysis. Verify findings in Power Apps.</description>
+<description>Find potential conflicts and duplicate actions in active Dataverse business rules. Compare scans, review suggested test inputs and export Excel reports from XrmToolBox. Read-only static analysis.</description>
 <summary>Review potential business rule conflicts in Dataverse.</summary>
 <releaseNotes>Excel dashboard, priority chart, filterable findings and recommendations.</releaseNotes>
 <tags>XrmToolBox Dataverse Dynamics365 Troubleshooting</tags>
 <dependencies><dependency id="XrmToolBox" version="1.2025.10.74"/></dependencies>
 </metadata>
 <files>
+<file src="LICENSE.txt" target=""/>
+<file src="NUGET.md" target="README.md"/>
 <file src="BusinessRuleConflictFinder.dll" target="lib/net48/Plugins"/>
 <file src="assets/logo.png" target=""/>
 </files></package>

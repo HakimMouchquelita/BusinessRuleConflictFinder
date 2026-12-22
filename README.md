@@ -48,3 +48,7 @@ For a reproducible offline test run use `dotnet run --project Tests -c Release`.
 ## Support
 
 [Report an issue](https://github.com/HakimMouchquelita/BusinessRuleConflictFinder/issues) with host and plugin versions, reproduction steps and expected behavior. Remove tenant URLs, identifiers, rule definitions and customer data before posting.
+
+## License
+
+[MIT](LICENSE.txt) © 2026 Hakim MOUCHQUELITA.
