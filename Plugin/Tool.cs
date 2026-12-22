@@ -15,9 +15,9 @@ using XrmToolBox.Extensibility.Interfaces;
 [assembly: AssemblyProduct("Business Rule Conflict Finder")]
 [assembly: AssemblyDescription("Review potential conflicts between Dataverse business rules")]
 [assembly: AssemblyCopyright("Copyright 2026 Hakim MOUCHQUELITA")]
-[assembly: AssemblyInformationalVersion("0.2.1")]
-[assembly: AssemblyVersion("0.2.1.0")]
-[assembly: AssemblyFileVersion("0.2.1.0")]
+[assembly: AssemblyInformationalVersion("0.3.0")]
+[assembly: AssemblyVersion("0.3.0.0")]
+[assembly: AssemblyFileVersion("0.3.0.0")]
 namespace Brcf {
 [Export(typeof(IXrmToolBoxPlugin))]
 [ExportMetadata("Name","Business Rule Conflict Finder")]
@@ -34,11 +34,53 @@ public class Panel:PluginControlBase {
  readonly DataGridView grid=new DataGridView{Dock=DockStyle.Fill,ReadOnly=true,AllowUserToAddRows=false,RowHeadersVisible=false,AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.DisplayedCells,SelectionMode=DataGridViewSelectionMode.FullRowSelect};
  readonly TextBox search=new TextBox{Width=160};
  readonly ComboBox type=new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList,Width=165};
- readonly Label status=new Label{Dock=DockStyle.Bottom,Height=30,Text="Lecture seule • Résultats indicatifs"};
+ readonly Label status=new Label{Dock=DockStyle.Bottom,Height=30,Text="Read only • Select Scan Dataverse or Demo"};
  readonly TextBox details=new TextBox{Dock=DockStyle.Bottom,Height=100,Multiline=true,ReadOnly=true,ScrollBars=ScrollBars.Vertical};
  readonly FlowLayoutPanel bar=new FlowLayoutPanel{Dock=DockStyle.Top,AutoSize=true,Padding=new Padding(5)};
  List<Row> data=new List<Row>();
  readonly ComboBox tables=new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList,Width=155};
+ readonly FlowLayoutPanel summary=new FlowLayoutPanel{Dock=DockStyle.Top,AutoSize=true,BackColor=System.Drawing.Color.FromArgb(18,41,71),Padding=new Padding(6)};
+ readonly Button baseline=new Button{Text="Set baseline",AutoSize=true,Enabled=false};
+ readonly CheckBox changes=new CheckBox{Text="Changes only",AutoSize=true,Enabled=false};
+ readonly Button openA=new Button{Text="Open A",Enabled=false},openB=new Button{Text="Open B",Enabled=false};
+ List<Row> saved;
+ IOrganizationService previous;
+ string origin;
+ List<Row> display=new List<Row>();
+ Row Selected=>grid.CurrentRow?.DataBoundItem as Row;
+ string RuleUrl(string name){
+  if(origin==null||name==null)return null;
+  var start=name.LastIndexOf('[');
+  if(start<0||!Guid.TryParse(name.Substring(start+1).TrimEnd(']'),out var id))return null;
+  return origin+"/tools/systemcustomization/businessrules/businessRulesDesigner.aspx?id="+id.ToString("N");
+ }
+ void Open(string name){
+  var url=RuleUrl(name);if(url==null)return;
+  try{System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url){UseShellExecute=true});}
+  catch(Exception e){MessageBox.Show(e.Message);}
+ }
+ static string Origin(IOrganizationService svc){
+  try{
+   var response=svc.Execute(new OrganizationRequest("RetrieveCurrentOrganization"){["AccessType"]=Microsoft.Xrm.Sdk.Discovery.EndpointAccessType.Default});
+   var org=(Microsoft.Xrm.Sdk.Discovery.OrganizationDetail)response["Detail"];
+   var uri=new Uri(org.Endpoints[Microsoft.Xrm.Sdk.Discovery.EndpointType.WebApplication]);
+   if(uri.Scheme=="https"&&uri.UserInfo=="")return uri.GetLeftPart(UriPartial.Authority);
+  }catch(Exception){return null;}
+  return null;
+ }
+ void CountButton(string text,string filter,System.Drawing.Color color){
+  var item=new Button{Text=text,AutoSize=true,Height=36,FlatStyle=FlatStyle.Flat,ForeColor=color,BackColor=summary.BackColor,Padding=new Padding(6,2,6,2)};
+  item.FlatAppearance.BorderSize=0;
+  item.Click+=(s,e)=>type.SelectedItem=filter;summary.Controls.Add(item);
+ }
+ void Dashboard(){
+  foreach(var old in summary.Controls.Cast<Control>().ToArray())old.Dispose();
+  CountButton("All findings  "+data.Count,"All findings",System.Drawing.Color.White);
+  CountButton("Conflicts  "+data.Count(x=>x.Diagnostic=="Potential conflict"),"Potential conflict",System.Drawing.Color.LightSalmon);
+  CountButton("Duplicates  "+data.Count(x=>x.Diagnostic=="Possible duplicate"),"Possible duplicate",System.Drawing.Color.Khaki);
+  CountButton("Coverage gaps  "+data.Count(x=>x.Diagnostic=="Coverage gap"),"Coverage gap",System.Drawing.Color.LightBlue);
+  CountButton("Disjoint  "+data.Count(x=>x.Diagnostic=="Disjoint predicates"),"Disjoint predicates",System.Drawing.Color.Aquamarine);
+ }
  public Panel(){
   grid.BackgroundColor=System.Drawing.Color.White;
   grid.EnableHeadersVisualStyles=false;
@@ -48,24 +90,29 @@ public class Panel:PluginControlBase {
   grid.RowTemplate.Height=28;
   grid.MultiSelect=false;
   grid.CellFormatting+=(s,e)=>{
-   if(e.RowIndex<0||e.ColumnIndex!=0)return;
+   if(e.RowIndex<0||e.ColumnIndex<0||grid.Columns[e.ColumnIndex].Name!="Diagnostic")return;
    switch(e.Value as string){
-    case "Conflit potentiel":e.CellStyle.BackColor=System.Drawing.Color.MistyRose;break;
-    case "Couverture limitée":e.CellStyle.BackColor=System.Drawing.Color.LemonChiffon;break;
-    case "Conditions exclusives":e.CellStyle.BackColor=System.Drawing.Color.Honeydew;break;
+    case "Potential conflict":e.CellStyle.BackColor=System.Drawing.Color.MistyRose;break;
+    case "Coverage gap":e.CellStyle.BackColor=System.Drawing.Color.LemonChiffon;break;
+    case "Disjoint predicates":e.CellStyle.BackColor=System.Drawing.Color.Honeydew;break;
    }
   };
   tables.SelectedIndexChanged+=(s,e)=>Filter();
   status.AutoEllipsis=true;
   details.BackColor=System.Drawing.Color.AliceBlue;
-  Controls.AddRange(new Control[]{grid,details,status,bar});
-  Button scan=new Button{Text="Analyser Dataverse",AutoSize=true},demo=new Button{Text="Démo"},export=new Button{Text="CSV"};
-  bar.Controls.AddRange(new Control[]{scan,demo,tables,new Label{Text="Filtrer",AutoSize=true},search,type,export});
-  type.Items.AddRange(new object[]{"Tous","Conditions exclusives","Conflit potentiel","Redondance possible","Couverture limitée","Action reconnue"});type.SelectedIndex=0;
+  Controls.AddRange(new Control[]{grid,details,status,bar,summary});
+  Button scan=new Button{Text="Scan Dataverse",AutoSize=true},demo=new Button{Text="Demo"},export=new Button{Text="Export…"};
+  bar.Controls.AddRange(new Control[]{scan,demo,tables,new Label{Text="Find",AutoSize=true},search,type,export,baseline,changes,openA,openB});
+  type.Items.AddRange(new object[]{"All findings","Disjoint predicates","Potential conflict","Possible duplicate","Coverage gap","Action"});type.SelectedIndex=0;
   scan.Click+=(s,e)=>ExecuteMethod(LoadRules);
-  demo.Click+=(s,e)=>ShowRows(Engine.Scan(Engine.Demo()),"DÉMO • 3 règles");
+  baseline.Click+=(s,e)=>{saved=data.ToList();changes.Enabled=true;changes.Checked=false;baseline.Text="Reset baseline";Filter();};
+  changes.CheckedChanged+=(s,e)=>Filter();
+  openA.Click+=(s,e)=>Open(Selected?.RuleA);openB.Click+=(s,e)=>Open(Selected?.RuleB);
+  grid.SelectionChanged+=(s,e)=>{openA.Enabled=RuleUrl(Selected?.RuleA)!=null;openB.Enabled=RuleUrl(Selected?.RuleB)!=null;};
+  Dashboard();
+  demo.Click+=(s,e)=>{previous=null;origin=null;saved=null;ShowRows(Engine.Scan(Engine.Demo()),"DEMO • 3 rules");};
   search.TextChanged+=(s,e)=>Filter();type.SelectedIndexChanged+=(s,e)=>Filter();
-  grid.SelectionChanged+=(s,e)=>details.Text=grid.CurrentRow?.DataBoundItem is Row r?string.Join(Environment.NewLine,r.RegleA,r.RegleB,r.Detail,r.Conseil):"";
+  grid.SelectionChanged+=(s,e)=>details.Text=grid.CurrentRow?.DataBoundItem is Row r?string.Join(Environment.NewLine,r.RuleA,r.RuleB,r.Detail,string.IsNullOrEmpty(r.Scenario)?"":"Suggested input: "+r.Scenario,r.Guidance):"";
   export.Click+=(s,e)=>Save();
  }
  static List<Rule> Fetch(IOrganizationService svc){
@@ -77,34 +124,49 @@ public class Panel:PluginControlBase {
   var list=new List<Rule>();
   while(true){
    var page=svc.RetrieveMultiple(q);
-   foreach(var e in page.Entities)list.Add(new Rule{Id=e.Id.ToString(),Name=e.GetAttributeValue<string>("name"),Table=e.GetAttributeValue<string>("primaryentity"),Client=e.GetAttributeValue<string>("clientdata"),Xaml=e.GetAttributeValue<string>("xaml"),Scope=e.FormattedValues.Contains("scope")?e.FormattedValues["scope"]:"portée à vérifier"});
+   foreach(var e in page.Entities)list.Add(new Rule{Id=e.Id.ToString(),Name=e.GetAttributeValue<string>("name"),Table=e.GetAttributeValue<string>("primaryentity"),Client=e.GetAttributeValue<string>("clientdata"),Xaml=e.GetAttributeValue<string>("xaml"),Scope=e.FormattedValues.Contains("scope")?e.FormattedValues["scope"]:"unknown"});
    if(!page.MoreRecords)return list;
    q.PageInfo.PageNumber++;q.PageInfo.PagingCookie=page.PagingCookie;
   }
  }
  void LoadRules(){
-  var svc=Service;bar.Enabled=false;ShowRows(new List<Row>(),"Analyse en cours");
+  var svc=Service;if(!ReferenceEquals(previous,svc))saved=null;previous=svc;origin=null;bar.Enabled=false;ShowRows(new List<Row>(),"Scanning");
   int count=0;
-  WorkAsync(new WorkAsyncInfo{Message="Lecture des règles actives…",Work=(w,e)=>{var list=Fetch(svc);count=list.Count;e.Result=Engine.Scan(list);},
-  PostWorkCallBack=e=>{bar.Enabled=true;if(e.Error!=null){status.Text="Échec";MessageBox.Show(e.Error.Message);return;}
-  ShowRows((List<Row>)e.Result,count+" règles actives • "+DateTime.Now.ToString("g"));}});
+  WorkAsync(new WorkAsyncInfo{Message="Reading active business rules…",Work=(w,e)=>{var list=Fetch(svc);origin=Origin(svc);count=list.Count;e.Result=Engine.Scan(list);},
+  PostWorkCallBack=e=>{bar.Enabled=true;if(e.Error!=null){status.Text="Scan failed";MessageBox.Show(e.Error.Message);return;}
+  ShowRows((List<Row>)e.Result,count+" active rules • "+DateTime.Now.ToString("g"));}});
  }
  string source="";
- void ShowRows(List<Row> rows,string label){source=label;data=rows;
- tables.Items.Clear();tables.Items.Add("Toutes les tables");
+ void ShowRows(List<Row> rows,string label){source=label;data=rows;changes.Checked=false;changes.Enabled=saved!=null;baseline.Enabled=rows.Count>0;
+ baseline.Text=saved==null?"Set baseline":"Reset baseline";Dashboard();
+ tables.Items.Clear();tables.Items.Add("All tables");
  foreach(var t in rows.Select(r=>r.Table).Where(t=>!string.IsNullOrEmpty(t)).Distinct().OrderBy(t=>t))tables.Items.Add(t);
  tables.SelectedIndex=0;search.Clear();type.SelectedIndex=0;Filter();}
  void Filter(){
-  var visible=data.Where(r=>(tables.SelectedIndex<=0||tables.Text==r.Table)&&(type.SelectedIndex==0||r.Diagnostic==type.Text)&&string.Join(" ",r.Table,r.Champ,r.RegleA,r.RegleB,r.Action,r.Detail).IndexOf(search.Text,StringComparison.OrdinalIgnoreCase)>=0).ToList();
-  details.Clear();grid.DataSource=visible;status.Text=source+" • "+data.Count(r=>r.Diagnostic=="Conflit potentiel")+" conflits potentiels • "+data.Count(r=>r.Diagnostic=="Couverture limitée")+" à vérifier • "+visible.Count+" lignes affichées";
+  var view=changes.Checked&&saved!=null?Report.Compare(saved,data):data;var visible=view.Where(r=>(tables.SelectedIndex<=0||tables.Text==r.Table)&&(type.SelectedIndex==0||r.Diagnostic==type.Text)&&string.Join(" ",r.Table,r.Field,r.RuleA,r.RuleB,r.Action,r.Detail).IndexOf(search.Text,StringComparison.OrdinalIgnoreCase)>=0).ToList();
+  display=visible;details.Clear();grid.DataSource=visible;
+ if(grid.Columns.Contains("Change")){
+ grid.Columns["Change"].Visible=changes.Checked;
+ grid.Columns["Diagnostic"].DisplayIndex=1;
+ grid.Columns["Scenario"].HeaderText="Test input";
+ grid.Columns["RuleA"].HeaderText="Rule A";grid.Columns["RuleB"].HeaderText="Rule B";
+ foreach(DataGridViewColumn col in grid.Columns){col.AutoSizeMode=DataGridViewAutoSizeColumnMode.None;col.Width=col.Name=="Detail"||col.Name=="Guidance"?350:col.Name.StartsWith("Rule")?236:col.Name=="Priority"?85:152;}
+ }
+ status.Text=source+" • "+data.Count(r=>r.Diagnostic=="Potential conflict")+" potential conflicts • "+data.Count(r=>r.Diagnostic=="Coverage gap")+" coverage gaps • "+visible.Count+" visible rows";
  }
  static string Quote(string s){
   s=s??"";if(s.TrimStart().Length>0&&"=+-@".Contains(s.TrimStart()[0]))s="'"+s;
   return "\""+s.Replace("\"","\"\"")+"\"";
  }
- void Save(){
-  using(var dlg=new SaveFileDialog{Filter="CSV|*.csv",FileName="BusinessRules.csv"}){
+ async void Save(){
+  var results=display.ToList();if(results.Count==0){MessageBox.Show("No matching rows.");return;}
+  using(var dlg=new SaveFileDialog{Filter="Excel workbook|*.xlsx|CSV|*.csv",FileName="BusinessRules"}){
    if(dlg.ShowDialog()!=DialogResult.OK)return;
+   if(dlg.FilterIndex==1){
+    var path=dlg.FileName;bar.Enabled=false;
+    try{await System.Threading.Tasks.Task.Run(()=>{using(var stream=System.IO.File.Create(path))Report.Excel(stream,results);});}
+    catch(Exception ex){MessageBox.Show(ex.Message);}finally{bar.Enabled=true;}return;
+   }
    try{using(var file=new System.IO.StreamWriter(dlg.FileName,false,new System.Text.UTF8Encoding(true))){
     var cols=grid.Columns.Cast<DataGridViewColumn>().ToList();
     file.WriteLine(string.Join(";",cols.Select(c=>Quote(c.HeaderText))));
